@@ -96,4 +96,65 @@ public enum Obstacle {
             return STONE_1.ticksRemaining;
         }
     }
+
+    @Getter
+    public enum AutoJump
+    {
+        START_PLATFORM(SHIPWRECK, new WorldPoint(2723, 10490, 0), 27, 27, 10),
+        NE_SHIP_GAP_1(WALL_2, new WorldPoint(2754, 10550, 0), 60, 60, 8),
+        NE_SHIP_GAP_2(WALL_2, new WorldPoint(2748, 10552, 0), 53, 60, 8),
+        NE_SHIP_GAP_3(WALL_2, new WorldPoint(2747, 10557, 0), 46, 60, 8),
+        NW_SHIP_GAP_1(SHIPWRECKS, new WorldPoint(2715, 10556, 0), 62, 62, 8),
+        NW_SHIP_GAP_2(SHIPWRECKS, new WorldPoint(2714, 10551, 0), 55, 62, 8),
+        NW_SHIP_GAP_3(SHIPWRECKS, new WorldPoint(2708, 10549, 0), 48, 62, 8);
+
+        private final Obstacle obstacle;
+        private final WorldPoint location;
+        private final int ticksRemaining;
+        private final int totalTicks;
+        private final int maxStepTicks;
+
+        AutoJump(Obstacle obstacle, WorldPoint location, int ticksRemaining, int totalTicks, int maxStepTicks)
+        {
+            this.obstacle = obstacle;
+            this.location = location;
+            this.ticksRemaining = ticksRemaining;
+            this.totalTicks = totalTicks;
+            this.maxStepTicks = maxStepTicks;
+        }
+
+        private static final Map<WorldPoint, AutoJump> LOCATION_MAP = new HashMap<>();
+
+        static
+        {
+            for (var jump : values())
+                LOCATION_MAP.put(jump.location, jump);
+        }
+
+        public static AutoJump getByLocation(WorldPoint location)
+        {
+            return LOCATION_MAP.get(location);
+        }
+
+        /**
+         * Returns true if {@code point} lies on a valid path tile while progressing from this step
+         * to the next step or the target obstacle's start point.
+         */
+        public boolean isValidTransitionLocation(WorldPoint point)
+        {
+            if (point == null)
+                return false;
+
+            if (this == START_PLATFORM)
+                return point.getPlane() == 0
+                        && point.getX() >= 2723 && point.getX() <= 2727
+                        && point.getY() >= 10490 && point.getY() <= 10496;
+
+            if (obstacle.getStartPoints().contains(point))
+                return true;
+
+            var next = getByLocation(point);
+            return next != null && next.obstacle == this.obstacle;
+        }
+    }
 }

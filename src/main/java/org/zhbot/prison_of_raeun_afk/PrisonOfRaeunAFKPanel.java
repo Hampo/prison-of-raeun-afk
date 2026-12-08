@@ -6,6 +6,7 @@ import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.Notifier;
 import net.runelite.client.eventbus.Subscribe;
@@ -19,8 +20,6 @@ import java.awt.*;
 
 public class PrisonOfRaeunAFKPanel extends OverlayPanel {
     private static final long MILLIS_PER_TICK = 600;
-    private static final int POR_HUMAN_LAND_150 = 15261;
-    private static final int HUMAN_YAMA_SHORTJUMP02 = 15263;
 
     private final Client client;
     private final Notifier notifier;
@@ -31,10 +30,12 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
     private boolean wasLoggedOut = false;
     private int skipBusy = 0;
     private Obstacle obstacle = null;
+    private int totalTicks = -1;
+    private int ticksAtStart = -1;
     private int startTick = -1;
     private long startMS = -1;
 
-    private Obstacle.SteppingStone steppingStone = null;
+    private Obstacle.AutoJump autoJump = null;
     private boolean wasJumping = false;
     private int jumpingStartTick = -1;
     private boolean trackingSteppingStones = false;
@@ -69,8 +70,6 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
                     .color(Color.GREEN)
                     .build());
 
-        final var totalTicks = obstacle.getTicks();
-        final var ticksAtStart = steppingStone == null ? totalTicks : steppingStone.getTicksRemaining();
         switch (config.overlayPanelMode())
         {
             case TICKS:
@@ -107,6 +106,7 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
         {
             case HOPPING:
             case LOGIN_SCREEN:
+                setObstacle(null);
             case LOGGING_IN:
                 wasLoggedOut = true;
                 break;
@@ -171,16 +171,35 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
         }
         else
         {
-            var obstacle = Obstacle.getByStartPoint(location);
-            if (obstacle == null)
+            var nextObstacle = Obstacle.getByStartPoint(location);
+            if (nextObstacle == null)
             {
+                if (autoJump != null)
+                    setObstacle(null);
+
                 if (config.debug())
                     client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Unknown start location. X=" + location.getX() + ", Y=" + location.getY(), null);
                 return;
             }
 
-            if (obstacle.getTicks() > 1)
-                setObstacle(obstacle);
+            if (nextObstacle.getTicks() > 1)
+            {
+                if (this.obstacle == nextObstacle && this.autoJump != null)
+                {
+                    this.autoJump = null;
+                    this.ticksAtStart = nextObstacle.getTicks();
+                    this.startTick = client.getTickCount();
+                    this.startMS = System.currentTimeMillis();
+                }
+                else
+                {
+                    setObstacle(nextObstacle);
+                }
+            }
+            else if (autoJump != null)
+            {
+                setObstacle(null);
+            }
         }
     }
 
@@ -197,11 +216,13 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
         final var animationID = player.getAnimation();
         switch (animationID)
         {
-            case HUMAN_YAMA_SHORTJUMP02:
+            case AnimationID.HUMAN_YAMA_SHORTJUMP02:
                 if (trackingSteppingStones)
                     jumpingStartTick = client.getTickCount();
                 break;
-            case POR_HUMAN_LAND_150:
+            case AnimationID.POR_JUMP_TO_SIDEWALL:
+                break;
+            case AnimationID.POR_HUMAN_LAND_150:
                 if (wasJumping)
                 {
                     jumpingStartTick = -1;
@@ -209,6 +230,17 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
                     final var location = player.getWorldLocation();
                     final var stone = Obstacle.SteppingStone.getByLocation(location);
                     setSteppingStone(stone);
+                }
+                break;
+            case AnimationID.POR_HUMAN_LAND_120:
+                if (wasJumping)
+                {
+                    final var location = player.getWorldLocation();
+                    final var nextAutoJump = Obstacle.AutoJump.getByLocation(location);
+                    if (nextAutoJump != null)
+                        setAutoJump(nextAutoJump);
+                    else if (autoJump != null)
+                        setObstacle(null);
                 }
                 break;
             case -1:
@@ -222,9 +254,13 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
 
                 jumpingStartTick = -1;
                 break;
+            default:
+                if (autoJump != null)
+                    setObstacle(null);
+                break;
         }
 
-        wasJumping = animationID == HUMAN_YAMA_SHORTJUMP02;
+        wasJumping = animationID == AnimationID.HUMAN_YAMA_SHORTJUMP02;
     }
 
     @Subscribe
@@ -233,11 +269,20 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
         if (!plugin.isInsidePrison())
             return;
 
-        if (!trackingSteppingStones || jumpingStartTick == -1)
-            return;
-
-        if (client.getTickCount() - jumpingStartTick > 2)
+        if (trackingSteppingStones && jumpingStartTick != -1 && client.getTickCount() - jumpingStartTick > 2)
             setSteppingStone(null);
+
+        if (autoJump != null)
+        {
+            final var player = client.getLocalPlayer();
+            final var location = player == null ? null : player.getWorldLocation();
+            if (location == null
+                    || client.getTickCount() - startTick > autoJump.getMaxStepTicks()
+                    || !autoJump.isValidTransitionLocation(location))
+            {
+                setObstacle(null);
+            }
+        }
     }
 
     private void setObstacle(Obstacle obstacle)
@@ -245,15 +290,24 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
         this.obstacle = obstacle;
 
         if (obstacle != Obstacle.STEPPING_STONES)
-            this.steppingStone = null;
+        {
+            this.trackingSteppingStones = false;
+            this.jumpingStartTick = -1;
+        }
+
+        this.autoJump = null;
 
         if (obstacle != null)
         {
+            this.totalTicks = obstacle.getTicks();
+            this.ticksAtStart = obstacle.getTicks();
             this.startTick = client.getTickCount();
             this.startMS = System.currentTimeMillis();
         }
         else
         {
+            this.totalTicks = -1;
+            this.ticksAtStart = -1;
             this.startTick = -1;
             this.startMS = -1;
         }
@@ -261,8 +315,33 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
 
     private void setSteppingStone(Obstacle.SteppingStone steppingStone)
     {
-        this.steppingStone = steppingStone;
-        this.trackingSteppingStones = steppingStone != null;
-        setObstacle(steppingStone == null ? null : Obstacle.STEPPING_STONES);
+        if (steppingStone == null)
+        {
+            setObstacle(null);
+            return;
+        }
+
+        this.trackingSteppingStones = true;
+        this.autoJump = null;
+        this.obstacle = Obstacle.STEPPING_STONES;
+        this.totalTicks = Obstacle.STEPPING_STONES.getTicks();
+        this.ticksAtStart = steppingStone.getTicksRemaining();
+        this.startTick = client.getTickCount();
+        this.startMS = System.currentTimeMillis();
+    }
+
+    private void setAutoJump(Obstacle.AutoJump autoJump)
+    {
+        final var nextObstacle = autoJump.getObstacle();
+        if (this.obstacle != nextObstacle || this.autoJump == null)
+            this.totalTicks = autoJump.getTotalTicks();
+
+        this.trackingSteppingStones = false;
+        this.jumpingStartTick = -1;
+        this.obstacle = nextObstacle;
+        this.autoJump = autoJump;
+        this.ticksAtStart = autoJump.getTicksRemaining();
+        this.startTick = client.getTickCount();
+        this.startMS = System.currentTimeMillis();
     }
 }
