@@ -38,32 +38,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 			10917,
 			11172
 	);
-	private static final Set<Integer> OBSTACLE_IDS = ImmutableSet.of(
-			ObjectID.GRAVEYARD_POR_COURSE_START,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_1,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_2,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_3,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_4,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_5,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_6,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_7,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_8,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_9,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_10,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_11,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_12,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_3_FAST,
-			ObjectID.GRAVEYARD_POR_OBSTACLE_12_FAST,
-			ObjectID.GRAVEYARD_POR_COURSE_END,
-			ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK,
-			ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK_LARGE,
-			63928,
-			63930,
-			63931,
-			63932,
-			63933,
-			63934
-	);
 
 	private static final String LAP_DURATION = "Lap duration: ";
 	private static final String LAP_COUNT = "Your Prison of Ræun lap count is: ";
@@ -93,9 +67,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 	private final Set<SteppingStone> steppingStones = new HashSet<>();
 
 	@Getter
-	private final Set<GameObject> obstacles = new HashSet<>();
-
-	@Getter
 	private GameObject lootChest;
 
 	@Getter
@@ -113,7 +84,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 	protected void shutDown() throws Exception
 	{
 		clearSteppingStones();
-		clearObstacles();
 		lootChest = null;
 
 		overlayManager.remove(overlay);
@@ -136,7 +106,7 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 		else
 			overlayManager.remove(panel);
 
-		if (config.highlightObstacles() || config.highlightLootChest())
+		if (config.highlightLootChest())
 			overlayManager.add(overlay);
 		else
 			overlayManager.remove(overlay);
@@ -149,7 +119,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 			return;
 
 		clearSteppingStones();
-		clearObstacles();
 		lootChest = null;
 	}
 
@@ -170,10 +139,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 		{
 			addSteppingStone(object);
 		}
-		else if (OBSTACLE_IDS.contains(object.getId()))
-		{
-			obstacles.add(object);
-		}
 		else if (object.getId() == ObjectID.GRAVEYARD_POR_CHEST_PARENT)
 		{
 			lootChest = object;
@@ -190,10 +155,6 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 		if (SteppingStone.STEPPINGSTONE_IDS.contains(object.getId()))
 		{
 			removeSteppingStone(object);
-		}
-		else if (OBSTACLE_IDS.contains(object.getId()))
-		{
-			obstacles.remove(object);
 		}
 		else if (object.getId() == ObjectID.GRAVEYARD_POR_CHEST_PARENT && lootChest == object)
 		{
@@ -297,10 +258,5 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 			eventBus.unregister(steppingStone);
 
 		steppingStones.clear();
-	}
-
-	private void clearObstacles()
-	{
-		obstacles.clear();
 	}
 }

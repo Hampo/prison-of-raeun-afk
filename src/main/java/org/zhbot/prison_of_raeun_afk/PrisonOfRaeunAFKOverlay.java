@@ -32,32 +32,7 @@ public class PrisonOfRaeunAFKOverlay extends Overlay {
         if (!plugin.isInsidePrison())
             return null;
 
-        if (config.highlightObstacles())
-        {
-            final var obstacleColour = config.obstacleColour();
-            for (final var obstacle : plugin.getObstacles())
-                renderObject(graphics, obstacle, obstacleColour);
-
-            if (config.highlightSafeSteppingStones())
-            {
-                final var steppingStones = plugin.getSteppingStones();
-                if (!steppingStones.isEmpty())
-                {
-                    final var safeColour = config.safeSteppingStoneColour();
-                    for (final var steppingStone : steppingStones)
-                    {
-                        if (!steppingStone.isSafe())
-                            continue;
-
-                        var clickbox = steppingStone.getObject();
-
-                        renderObject(graphics, clickbox, safeColour);
-                    }
-                }
-            }
-        }
-
-        if (config.highlightLootChest() && plugin.getLootChest() != null && !plugin.isLootChestOpen())
+        if (plugin.getLootChest() != null && !plugin.isLootChestOpen())
             renderObject(graphics, plugin.getLootChest(), config.lootChestColour());
 
         return null;

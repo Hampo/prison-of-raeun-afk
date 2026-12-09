@@ -95,61 +95,11 @@ public interface PrisonOfRaeunAFKConfig extends Config
 	String obstaclesSection = "obstaclesSection";
 
 	@ConfigItem(
-			keyName = "highlightObstacles",
-			name = "Highlight Obstacles",
-			description = "Highlight course obstacles stones.",
-			section = obstaclesSection,
-			position = 0
-	)
-	default boolean highlightObstacles()
-	{
-		return true;
-	}
-
-	@Alpha
-	@ConfigItem(
-			keyName = "obstacleColour",
-			name = "Obstacle Colour",
-			description = "The colour for course obstacles.",
-			section = obstaclesSection,
-			position = 1
-	)
-	default Color obstacleColour()
-	{
-		return new Color(0, 255, 0, 50);
-	}
-
-	@ConfigItem(
-			keyName = "highlightSafeSteppingStones",
-			name = "Highlight Safe Stepping Stones",
-			description = "Highlight safe stepping stones.",
-			section = obstaclesSection,
-			position = 2
-	)
-	default boolean highlightSafeSteppingStones()
-	{
-		return true;
-	}
-
-	@Alpha
-	@ConfigItem(
-			keyName = "safeSteppingStoneColour",
-			name = "Stepping Stone Colour",
-			description = "The colour for safe stepping stones.",
-			section = obstaclesSection,
-			position = 3
-	)
-	default Color safeSteppingStoneColour()
-	{
-		return new Color(0, 255, 0, 50);
-	}
-
-	@ConfigItem(
 			keyName = "preventUnsafeSteppingStoneJump",
 			name = "Prevent Unsafe Jumps",
 			description = "Deprioritizes the jump option on unsafe stepping stones.",
 			section = obstaclesSection,
-			position = 4
+			position = 0
 	)
 	default boolean preventUnsafeSteppingStoneJump()
 	{
