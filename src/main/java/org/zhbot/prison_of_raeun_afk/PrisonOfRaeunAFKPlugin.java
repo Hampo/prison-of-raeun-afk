@@ -52,9 +52,17 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 			ObjectID.GRAVEYARD_POR_OBSTACLE_10,
 			ObjectID.GRAVEYARD_POR_OBSTACLE_11,
 			ObjectID.GRAVEYARD_POR_OBSTACLE_12,
+			ObjectID.GRAVEYARD_POR_OBSTACLE_3_FAST,
+			ObjectID.GRAVEYARD_POR_OBSTACLE_12_FAST,
 			ObjectID.GRAVEYARD_POR_COURSE_END,
 			ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK,
-			ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK_LARGE
+			ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK_LARGE,
+			63928,
+			63930,
+			63931,
+			63932,
+			63933,
+			63934
 	);
 
 	private static final String LAP_DURATION = "Lap duration: ";
@@ -160,11 +168,7 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 
 		if (SteppingStone.STEPPINGSTONE_IDS.contains(object.getId()))
 		{
-			addSteppingStoneByObject(object);
-		}
-		else if (object.getId() == ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK)
-		{
-			addSteppingStoneByClickbox(object);
+			addSteppingStone(object);
 		}
 		else if (OBSTACLE_IDS.contains(object.getId()))
 		{
@@ -185,11 +189,7 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 
 		if (SteppingStone.STEPPINGSTONE_IDS.contains(object.getId()))
 		{
-			removeSteppingStoneByObject(object);
-		}
-		else if (object.getId() == ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK)
-		{
-			removeSteppingStoneByClickbox(object);
+			removeSteppingStone(object);
 		}
 		else if (OBSTACLE_IDS.contains(object.getId()))
 		{
@@ -226,28 +226,15 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 			return;
 
 		final var action = Text.removeTags(client.macroExpand(event.getOption()));
-		if (!action.equals("Jump"))
+		if (!action.equals("Jump-to"))
 			return;
 
 		final var entry = event.getMenuEntry();
-		if (!lootChestOpen && config.preventExitWithoutLoot() && entry.getIdentifier() == ObjectID.GRAVEYARD_POR_COURSE_END)
-		{
+		if (
+				(!lootChestOpen && config.preventExitWithoutLoot() && entry.getIdentifier() == ObjectID.GRAVEYARD_POR_COURSE_END) ||
+				(config.preventUnsafeSteppingStoneJump() && !SteppingStone.SafeObjects.getOrDefault(entry.getIdentifier(), true))
+		)
 			entry.setDeprioritized(true);
-			return;
-		}
-
-		if (config.preventExitWithoutLoot() && entry.getIdentifier() == ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK)
-		{
-			final var worldView = client.getWorldView(entry.getWorldViewId());
-			if (worldView == null)
-				return;
-
-			final var worldPoint = WorldPoint.fromScene(worldView, event.getActionParam0(), event.getActionParam1(), worldView.getPlane());
-			if (!SteppingStone.SafeObjects.getOrDefault(worldPoint, true))
-				entry.setDeprioritized(true);
-
-			return;
-		}
 	}
 
 	@Subscribe
@@ -284,85 +271,22 @@ public class PrisonOfRaeunAFKPlugin extends Plugin
 		return REGION_IDS.contains(location.getRegionID());
 	}
 
-	private void addSteppingStoneByObject(GameObject object)
+	private void addSteppingStone(GameObject object)
 	{
-		var existing = findSteppingStone(object.getWorldLocation());
-
-		if (existing != null)
-		{
-			existing.setObject(client, object);
-		}
-		else
-		{
-			var steppingStone = new SteppingStone(client, object);
-			eventBus.register(steppingStone);
-			steppingStones.add(steppingStone);
-		}
+        var steppingStone = new SteppingStone(client, object);
+        eventBus.register(steppingStone);
+        steppingStones.add(steppingStone);
 	}
 
-	private void addSteppingStoneByClickbox(GameObject clickbox)
-	{
-		var existing = findSteppingStone(clickbox.getWorldLocation());
-
-		if (existing != null)
-		{
-			existing.setClickbox(clickbox);
-		}
-		else
-		{
-			var steppingStone = new SteppingStone(clickbox);
-			eventBus.register(steppingStone);
-			steppingStones.add(steppingStone);
-		}
-	}
-
-	private SteppingStone findSteppingStone(WorldPoint location)
-	{
-		return steppingStones.stream()
-				.filter(x ->
-						(x.getObject() != null
-								&& x.getObject().getWorldLocation().equals(location))
-								||
-								(x.getClickbox() != null
-										&& x.getClickbox().getWorldLocation().equals(location)))
-				.findFirst()
-				.orElse(null);
-	}
-
-	private void removeSteppingStoneByObject(GameObject object)
+	private void removeSteppingStone(GameObject object)
 	{
 		steppingStones.removeIf(x ->
 		{
-			if (x.getObject() != object)
-				return false;
-
-			x.clearObject();
-
-			if (x.isEmpty())
+			if (x.getObject() == object)
 			{
 				eventBus.unregister(x);
 				return true;
 			}
-
-			return false;
-		});
-	}
-
-	private void removeSteppingStoneByClickbox(GameObject clickbox)
-	{
-		steppingStones.removeIf(x ->
-		{
-			if (x.getClickbox() != clickbox)
-				return false;
-
-			x.setClickbox(null);
-
-			if (x.isEmpty())
-			{
-				eventBus.unregister(x);
-				return true;
-			}
-
 			return false;
 		});
 	}

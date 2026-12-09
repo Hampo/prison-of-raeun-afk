@@ -49,9 +49,7 @@ public class PrisonOfRaeunAFKOverlay extends Overlay {
                         if (!steppingStone.isSafe())
                             continue;
 
-                        var clickbox = steppingStone.getClickbox();
-                        if (clickbox == null)
-                            continue;
+                        var clickbox = steppingStone.getObject();
 
                         renderObject(graphics, clickbox, safeColour);
                     }

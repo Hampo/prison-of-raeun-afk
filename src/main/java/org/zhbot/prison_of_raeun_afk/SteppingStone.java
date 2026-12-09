@@ -101,17 +101,14 @@ public class SteppingStone {
             ObjectID.GRAVEYARD_POR_STEPPINGSTONE_27_CENTER,
             ObjectID.GRAVEYARD_POR_STEPPINGSTONE_27_EAST
     );
-    public static final Map<WorldPoint, Boolean> SafeObjects = new HashMap<>();
+    public static final Map<Integer, Boolean> SafeObjects = new HashMap<>();
 
     @Getter
-    private GameObject object;
-    @Setter
-    @Getter
-    private GameObject clickbox;
+    private final GameObject object;
 
-    private ObjectComposition objectComposition;
+    private final ObjectComposition objectComposition;
 
-    private int varbitID;
+    private final int varbitID;
 
     @Getter
     private boolean safe;
@@ -121,43 +118,9 @@ public class SteppingStone {
     public SteppingStone(final Client client, final GameObject object)
     {
         this.object = object;
-        this.clickbox = null;
 
         objectComposition = client.getObjectDefinition(object.getId());
         varbitID = objectComposition.getVarbitId();
-    }
-
-    public SteppingStone(final GameObject clickbox)
-    {
-        this.object = null;
-        this.clickbox = clickbox;
-        this.objectComposition = null;
-        this.varbitID = -1;
-    }
-
-    public void setObject(final Client client, final GameObject object)
-    {
-        this.object = object;
-
-        objectComposition = client.getObjectDefinition(object.getId());
-        varbitID = objectComposition.getVarbitId();
-
-        initialized = false;
-    }
-
-    public void clearObject()
-    {
-        SafeObjects.remove(object.getWorldLocation());
-        object = null;
-        objectComposition = null;
-        varbitID = -1;
-        initialized = false;
-        safe = false;
-    }
-
-    public boolean isEmpty()
-    {
-        return object == null && clickbox == null;
     }
 
     @Subscribe
@@ -196,6 +159,6 @@ public class SteppingStone {
 
         var impostor = objectComposition.getImpostor();
         safe = impostor != null && impostor.getId() == ObjectID.GRAVEYARD_POR_STEPPINGSTONE_SAFE;
-        SafeObjects.put(object.getWorldLocation(), safe);
+        SafeObjects.put(object.getId(), safe);
     }
 }
