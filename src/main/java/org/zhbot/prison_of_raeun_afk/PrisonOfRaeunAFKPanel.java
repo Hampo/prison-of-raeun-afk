@@ -77,8 +77,10 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
                 final var ticksLeft = ticksAtStart - ticks;
                 final var ticksElapsed = totalTicks - ticksLeft;
 
+                final var ticksProgress = config.overlayPanelReversed() ? ticksLeft : ticksElapsed;
+
                 progressBar.setMaximum(totalTicks);
-                progressBar.setValue(Math.max(0, Math.min(ticksElapsed, totalTicks)));
+                progressBar.setValue(Math.max(0, Math.min(ticksProgress, totalTicks)));
                 progressBar.setCenterLabel(ticksLeft + (ticksLeft == 1 ? " tick" : " ticks"));
 
                 break;
@@ -88,8 +90,10 @@ public class PrisonOfRaeunAFKPanel extends OverlayPanel {
                 final var millisLeft = ticksAtStart * MILLIS_PER_TICK - millis;
                 final var millisElapsed = totalMillis - millisLeft;
 
+                final var millisProgress = config.overlayPanelReversed() ? millisLeft : millisElapsed;
+
                 progressBar.setMaximum(totalMillis);
-                progressBar.setValue(Math.max(0, (int) Math.min(millisElapsed, totalMillis)));
+                progressBar.setValue(Math.max(0, (int) Math.min(millisProgress, totalMillis)));
                 progressBar.setCenterLabel(millisLeft > 0 ? String.format("%.1f seconds", millisLeft / 1000.0) : "Finishing...");
                 break;
         }

@@ -76,11 +76,23 @@ public interface PrisonOfRaeunAFKConfig extends Config
 	}
 
 	@ConfigItem(
+			keyName = "overlayPanelReversed",
+			name = "Reversed",
+			description = "If enabled, the progress bar will start full and drain",
+			section = overlayPanelSection,
+			position = 2
+	)
+	default boolean overlayPanelReversed()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 			keyName = "overlayPanelMode",
 			name = "Duration Format",
 			description = "What format to show an obstacle's duration",
 			section = overlayPanelSection,
-			position = 1
+			position = 3
 	)
 	default DurationMode overlayPanelMode()
 	{
